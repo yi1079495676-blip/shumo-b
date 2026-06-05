@@ -8,10 +8,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src import plot_problem1_route
+from src.problem1 import plot_route as plot_problem1_route
+from src.problem1.solve import run_problem1
 
 
 class PlotProblem1RouteTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        run_problem1()
+
     def test_load_route_data_uses_chinese_route_columns(self):
         route_df, route_nodes = plot_problem1_route.load_route_data()
 

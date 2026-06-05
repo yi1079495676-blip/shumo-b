@@ -1,16 +1,21 @@
 # -*- coding: utf-8 -*-
 from pathlib import Path
+import sys
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import networkx as nx
 import pandas as pd
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-ROOT = Path(__file__).resolve().parents[1]
+from src.common.paths import ROOT, TOPOLOGY_OUTPUT_DIR
+
 DATA_PATH = ROOT / "data_raw" / "附录1 参考算例.xlsx"
-FIG_DIR = ROOT / "figures"
-TABLE_DIR = ROOT / "output_tables"
+FIG_DIR = TOPOLOGY_OUTPUT_DIR / "figures"
+TABLE_DIR = TOPOLOGY_OUTPUT_DIR / "tables"
 OUT_BASE = FIG_DIR / "travel_time_topology"
 
 TRAVEL_TIME_SHEET = "旅行时间矩阵"

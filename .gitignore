@@ -25,3 +25,5 @@ Thumbs.db
 # Large generated figure export; keep source code and lighter outputs tracked.
 figures/*.tif
 figures/*.tiff
+outputs/**/*.tif
+outputs/**/*.tiff
