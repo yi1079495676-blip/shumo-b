@@ -18,7 +18,7 @@ BAR_BASE = "problem1_transfer_time_bar"
 
 NATURE_COLORS = ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"]
 ARROW_CONNECTION_STYLE = "arc3,rad=0.0"
-NETWORK_TITLE = "TSP最优巡检路径网络图"
+NETWORK_TITLE = "前15个任务点TSP最优巡检路径网络图"
 NETWORK_ARROW_COLOR = "#92B1D9"
 NETWORK_ARROW_WIDTH = 1.8
 SHOW_VISIT_ORDER_LABELS = False
@@ -196,7 +196,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
     ax.text(
         0.0,
         0.965,
-        f"16个转场段；总飞行转场时间 = {total_time}",
+        f"固定任务点1~15；16个转场段；总飞行转场时间 = {total_time}",
         transform=ax.transAxes,
         ha="left",
         va="top",
@@ -257,7 +257,7 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
     ax.text(
         0.0,
         1.105,
-        "各转场段飞行时间柱状图",
+        "前15个任务点各转场段飞行时间柱状图",
         transform=ax.transAxes,
         ha="left",
         va="bottom",

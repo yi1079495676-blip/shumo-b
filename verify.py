@@ -3,7 +3,7 @@
 verify_algorithms.py
 
 作用：
-    从 main.py 生成的 json 文件中读取随机种子和随机15个任务点，
+    从 main.py 生成的 json 文件中读取固定前15个任务点，
     然后使用其他算法验证第一题TSP结果。
 
 运行方式：
@@ -23,18 +23,18 @@ import pandas as pd
 
 EXCEL_PATH = "data_raw/附录1 参考算例(2).xlsx"
 
-SUMMARY_PATH = "output_models/problem1_random15_summary.json"
+SUMMARY_PATH = "output_models/problem1_first15_summary.json"
 
 DEPOT_ID = 0
 
 
 # =========================
-# 2. 读取 main.py 保存的随机结果
+# 2. 读取 main.py 保存的固定任务点结果
 # =========================
 
 def read_main_summary(summary_path):
     """
-    读取 main.py 保存的随机种子和随机15个任务点
+    读取 main.py 保存的固定前15个任务点
     """
 
     if not os.path.exists(summary_path):
@@ -45,14 +45,12 @@ def read_main_summary(summary_path):
     with open(summary_path, "r", encoding="utf-8") as f:
         summary = json.load(f)
 
-    random_seed = summary["随机种子"]
-    selected_tasks = summary["随机抽取任务点"]
+    selected_tasks = summary["选定任务点"]
 
-    print("成功读取 main.py 的随机结果")
-    print("随机种子：", random_seed)
-    print("随机抽取任务点：", selected_tasks)
+    print("成功读取 main.py 的固定前15个任务点结果")
+    print("选定任务点：", selected_tasks)
 
-    return random_seed, selected_tasks
+    return selected_tasks
 
 
 # =========================
@@ -258,11 +256,11 @@ def print_result(name, route, cost):
 def main():
 
     print("=" * 60)
-    print("读取 main.py 随机种子与任务点，并使用其他算法验证")
+    print("读取 main.py 固定前15个任务点，并使用其他算法验证")
     print("=" * 60)
 
-    # 读取 main.py 的随机结果
-    random_seed, selected_tasks = read_main_summary(SUMMARY_PATH)
+    # 读取 main.py 的固定任务点结果
+    selected_tasks = read_main_summary(SUMMARY_PATH)
 
     # 读取旅行时间矩阵
     time_matrix = read_time_matrix(EXCEL_PATH)
@@ -285,7 +283,7 @@ def main():
         time_matrix=time_matrix,
         depot_id=DEPOT_ID,
         tasks=selected_tasks,
-        seed=random_seed
+        seed=2026
     )
 
     # 输出结果

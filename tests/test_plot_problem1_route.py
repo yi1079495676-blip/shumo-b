@@ -15,9 +15,9 @@ class PlotProblem1RouteTest(unittest.TestCase):
     def test_load_route_data_uses_chinese_route_columns(self):
         route_df, route_nodes = plot_problem1_route.load_route_data()
 
-        self.assertEqual(route_nodes, [0, 40, 4, 25, 39, 41, 42, 15, 43, 38, 48, 19, 11, 32, 34, 12, 0])
-        self.assertEqual(int(route_df["本段飞行转场时间"].sum()), 32)
-        self.assertEqual(int(route_df["累计飞行转场时间"].iloc[-1]), 32)
+        self.assertEqual(route_nodes, [0, 13, 2, 15, 14, 6, 5, 8, 7, 11, 10, 1, 9, 3, 12, 4, 0])
+        self.assertEqual(int(route_df["本段飞行转场时间"].sum()), 29)
+        self.assertEqual(int(route_df["累计飞行转场时间"].iloc[-1]), 29)
 
     def test_build_bar_data_marks_longest_transfer_segment(self):
         route_df, _ = plot_problem1_route.load_route_data()
@@ -25,8 +25,8 @@ class PlotProblem1RouteTest(unittest.TestCase):
 
         self.assertEqual(len(bar_df), 16)
         longest = bar_df.loc[bar_df["is_longest"]].iloc[0]
-        self.assertEqual(longest["segment"], "38→48")
-        self.assertEqual(int(longest["本段飞行转场时间"]), 6)
+        self.assertEqual(longest["segment"], "14→6")
+        self.assertEqual(int(longest["本段飞行转场时间"]), 3)
 
     def test_network_layout_uses_one_position_for_depot(self):
         _, route_nodes = plot_problem1_route.load_route_data()
@@ -43,7 +43,7 @@ class PlotProblem1RouteTest(unittest.TestCase):
         self.assertFalse(plot_problem1_route.SHOW_VISIT_ORDER_LABELS)
 
     def test_uses_requested_nature_pastel_palette(self):
-        self.assertEqual(plot_problem1_route.NETWORK_TITLE, "TSP最优巡检路径网络图")
+        self.assertEqual(plot_problem1_route.NETWORK_TITLE, "前15个任务点TSP最优巡检路径网络图")
         self.assertEqual(plot_problem1_route.NATURE_COLORS, ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"])
         self.assertEqual(plot_problem1_route.NETWORK_ARROW_COLOR, "#92B1D9")
         self.assertEqual(plot_problem1_route.PALETTE["bar"], "#92B1D9")
@@ -66,7 +66,7 @@ class PlotProblem1RouteTest(unittest.TestCase):
             self.assertEqual(outputs["route_node_count"], 17)
             self.assertEqual(outputs["network_node_count"], 16)
             self.assertEqual(outputs["segment_count"], 16)
-            self.assertEqual(outputs["total_transfer_time"], 32)
+            self.assertEqual(outputs["total_transfer_time"], 29)
             for output_path in outputs["outputs"]:
                 self.assertTrue(Path(output_path).is_file())
                 self.assertGreater(Path(output_path).stat().st_size, 0)

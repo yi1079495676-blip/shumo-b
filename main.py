@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-问题1：随机抽取15个任务点，求解单无人机TSP问题
+问题1：固定前15个任务点，求解单无人机TSP问题
 
 目标：
     在不考虑时间窗、不考虑资源预算的情况下，
-    从50个任务点中随机抽取15个任务点，
-    无人机从基站0出发，访问全部抽取任务点后返回基站0，
+    选取编号1~15的前15个任务点，
+    无人机从基站0出发，访问全部选定任务点后返回基站0，
     使总飞行转场时间最小。
 
 运行方式：
@@ -17,7 +17,6 @@ import os
 import math
 import json
 import pandas as pd
-import numpy as np
 
 
 # =========================
@@ -43,11 +42,8 @@ os.makedirs(OUTPUT_MODEL_DIR, exist_ok=True)
 # 基站编号
 DEPOT_ID = 0
 
-# 随机种子：固定后，每次随机抽取结果相同，方便复现
-RANDOM_SEED = 2026
-
-# 随机抽取任务点数量
-NUM_RANDOM_TASKS = 15
+# 固定选取前15个任务点：1~15
+TASK_IDS = list(range(1, 16))
 
 
 # =========================
@@ -107,33 +103,23 @@ def read_time_matrix(excel_path):
 
 
 # =========================
-# 4. 随机抽取15个任务点
+# 4. 固定选取前15个任务点
 # =========================
 
-def random_select_tasks(all_task_ids, num_tasks=15, seed=2026):
+def select_fixed_tasks(task_ids=TASK_IDS):
     """
-    从全部任务点中随机抽取指定数量的任务点。
+    固定选取前15个任务点。
 
     输入：
-        all_task_ids: 全部任务点ID列表，例如1~50
-        num_tasks: 抽取数量
-        seed: 随机种子
+        task_ids: 固定任务点ID列表，默认为1~15
 
     输出：
-        selected_tasks: 抽取到的任务点ID列表
+        selected_tasks: 选定任务点ID列表
     """
 
-    np.random.seed(seed)
+    selected_tasks = list(task_ids)
 
-    selected_tasks = np.random.choice(
-        all_task_ids,
-        size=num_tasks,
-        replace=False
-    )
-
-    selected_tasks = sorted(selected_tasks.tolist())
-
-    print("\n随机抽取的任务点为：")
+    print("\n固定选取的前15个任务点为：")
     print(selected_tasks)
 
     return selected_tasks
@@ -333,21 +319,14 @@ def save_problem1_route_table(time_matrix, best_route, best_cost):
 
 def main():
     print("=" * 60)
-    print("问题1：随机抽取15个任务点并求解单无人机TSP")
+    print("问题1：固定前15个任务点并求解单无人机TSP")
     print("=" * 60)
 
     # 读取旅行时间矩阵
     time_matrix = read_time_matrix(EXCEL_PATH)
 
-    # 全部任务点ID：1~50
-    all_task_ids = list(range(1, 51))
-
-    # 随机抽取15个任务点
-    selected_tasks = random_select_tasks(
-        all_task_ids=all_task_ids,
-        num_tasks=NUM_RANDOM_TASKS,
-        seed=RANDOM_SEED
-    )
+    # 固定选取前15个任务点
+    selected_tasks = select_fixed_tasks()
 
     # 构造当前问题的节点集合
     selected_nodes = [DEPOT_ID] + selected_tasks
@@ -358,7 +337,7 @@ def main():
     # 保存子矩阵
     sub_matrix_path = os.path.join(
         OUTPUT_TABLE_DIR,
-        "problem1_random15_time_matrix.csv"
+        "problem1_first15_time_matrix.csv"
     )
     sub_time_matrix.to_csv(sub_matrix_path, encoding="utf-8-sig")
 
@@ -389,22 +368,22 @@ def main():
     # 保存路径明细
     route_path = os.path.join(
         OUTPUT_TABLE_DIR,
-        "problem1_random15_route.csv"
+        "problem1_first15_route.csv"
     )
     route_df.to_csv(route_path, index=False, encoding="utf-8-sig")
 
     # 保存汇总结果
     summary = {
-        "随机种子": RANDOM_SEED,
         "基站ID": DEPOT_ID,
-        "随机抽取任务点": selected_tasks,
+        "任务点选择方式": "固定前15个任务点",
+        "选定任务点": selected_tasks,
         "最优巡检顺序": best_route,
         "最小总飞行转场时间": int(best_cost)
     }
 
     summary_path = os.path.join(
         OUTPUT_MODEL_DIR,
-        "problem1_random15_summary.json"
+        "problem1_first15_summary.json"
     )
 
     with open(summary_path, "w", encoding="utf-8") as f:
