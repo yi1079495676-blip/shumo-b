@@ -1,0 +1,76 @@
+# -*- coding: utf-8 -*-
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src import plot_problem1_route
+
+
+class PlotProblem1RouteTest(unittest.TestCase):
+    def test_load_route_data_uses_chinese_route_columns(self):
+        route_df, route_nodes = plot_problem1_route.load_route_data()
+
+        self.assertEqual(route_nodes, [0, 40, 4, 25, 39, 41, 42, 15, 43, 38, 48, 19, 11, 32, 34, 12, 0])
+        self.assertEqual(int(route_df["本段飞行转场时间"].sum()), 32)
+        self.assertEqual(int(route_df["累计飞行转场时间"].iloc[-1]), 32)
+
+    def test_build_bar_data_marks_longest_transfer_segment(self):
+        route_df, _ = plot_problem1_route.load_route_data()
+        bar_df = plot_problem1_route.build_bar_data(route_df)
+
+        self.assertEqual(len(bar_df), 16)
+        longest = bar_df.loc[bar_df["is_longest"]].iloc[0]
+        self.assertEqual(longest["segment"], "38→48")
+        self.assertEqual(int(longest["本段飞行转场时间"]), 6)
+
+    def test_network_layout_uses_one_position_for_depot(self):
+        _, route_nodes = plot_problem1_route.load_route_data()
+        positions = plot_problem1_route.build_node_positions(route_nodes)
+
+        self.assertEqual(len(positions), 16)
+        self.assertIn(0, positions)
+        self.assertEqual(len({node for node in route_nodes}), 16)
+
+    def test_network_arrows_use_straight_connections(self):
+        self.assertEqual(plot_problem1_route.ARROW_CONNECTION_STYLE, "arc3,rad=0.0")
+
+    def test_network_visit_order_labels_are_hidden(self):
+        self.assertFalse(plot_problem1_route.SHOW_VISIT_ORDER_LABELS)
+
+    def test_uses_requested_nature_pastel_palette(self):
+        self.assertEqual(plot_problem1_route.NETWORK_TITLE, "TSP最优巡检路径网络图")
+        self.assertEqual(plot_problem1_route.NATURE_COLORS, ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"])
+        self.assertEqual(plot_problem1_route.NETWORK_ARROW_COLOR, "#92B1D9")
+        self.assertEqual(plot_problem1_route.PALETTE["bar"], "#92B1D9")
+        self.assertEqual(plot_problem1_route.PALETTE["task"], "#C1D8E9")
+        self.assertEqual(plot_problem1_route.PALETTE["depot"], "#F6C8B6")
+        self.assertEqual(plot_problem1_route.PALETTE["bar_longest"], "#F6C8B6")
+        self.assertEqual(plot_problem1_route.PALETTE["grid"], "#D4D4D4")
+
+    def test_generate_figures_returns_expected_output_paths(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            outputs = plot_problem1_route.generate_figures(output_dir=Path(tmp_dir))
+
+            expected_names = {
+                "problem1_tsp_route_network.png",
+                "problem1_tsp_route_network.svg",
+                "problem1_transfer_time_bar.png",
+                "problem1_transfer_time_bar.svg",
+            }
+            self.assertEqual({Path(path).name for path in outputs["outputs"]}, expected_names)
+            self.assertEqual(outputs["route_node_count"], 17)
+            self.assertEqual(outputs["network_node_count"], 16)
+            self.assertEqual(outputs["segment_count"], 16)
+            self.assertEqual(outputs["total_transfer_time"], 32)
+            for output_path in outputs["outputs"]:
+                self.assertTrue(Path(output_path).is_file())
+                self.assertGreater(Path(output_path).stat().st_size, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

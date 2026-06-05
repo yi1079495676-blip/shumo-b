@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+.venv/
+venv/
+env/
+
+.idea/
+.vscode/
+
+.DS_Store
+Thumbs.db
+
+*.log
+*.tmp
+~$*
+
+# Large generated figure export; keep source code and lighter outputs tracked.
+figures/*.tif
+figures/*.tiff
