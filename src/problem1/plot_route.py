@@ -22,6 +22,7 @@ ROUTE_PATH = TABLE_DIR / "route.csv"
 
 NETWORK_BASE = "problem1_tsp_route_network"
 BAR_BASE = "problem1_transfer_time_bar"
+DP_ITERATION_BASE = "problem1_held_karp_iteration_states"
 
 NATURE_COLORS = ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"]
 ARROW_CONNECTION_STYLE = "arc3,rad=0.0"
@@ -107,6 +108,26 @@ def build_node_positions(route_nodes):
         angle = math.pi / 2 - 2 * math.pi * index / count
         positions[node] = (radius * math.cos(angle), radius * math.sin(angle))
     return positions
+
+
+def build_held_karp_iteration_data(task_count=15):
+    records = []
+    cumulative_state_count = 0
+
+    for k in range(1, task_count + 1):
+        combination_count = math.comb(task_count, k)
+        state_count = combination_count * k
+        cumulative_state_count += state_count
+        records.append(
+            {
+                "k": k,
+                "combination_count": combination_count,
+                "state_count": state_count,
+                "cumulative_state_count": cumulative_state_count,
+            }
+        )
+
+    return pd.DataFrame(records)
 
 
 def _draw_arrow(ax, start, end, color, width, alpha=1.0, zorder=3):
@@ -315,17 +336,114 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
     return outputs
 
 
+def draw_held_karp_iteration_chart(task_count=15, output_dir=FIG_DIR):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    iteration_df = build_held_karp_iteration_data(task_count)
+
+    fig, ax = plt.subplots(figsize=(8.8, 5.6))
+    fig.subplots_adjust(left=0.11, right=0.88, top=0.82, bottom=0.13)
+
+    bars = ax.bar(
+        iteration_df["k"],
+        iteration_df["state_count"],
+        color=PALETTE["bar"],
+        edgecolor=PALETTE["bar_edge"],
+        linewidth=0.7,
+        width=0.68,
+        label="第k层状态数",
+        zorder=3,
+    )
+
+    ax_cumulative = ax.twinx()
+    ax_cumulative.plot(
+        iteration_df["k"],
+        iteration_df["cumulative_state_count"],
+        color=PALETTE["bar_longest"],
+        linewidth=2.0,
+        marker="o",
+        markersize=4.8,
+        label="累计状态数",
+        zorder=4,
+    )
+
+    ax.set_xticks(iteration_df["k"])
+    ax.set_xlabel("已访问任务点子集规模 k", fontsize=10)
+    ax.set_ylabel(f"第k层状态数 C({task_count},k) x k", fontsize=10)
+    ax_cumulative.set_ylabel("累计状态数", fontsize=10)
+
+    ax.text(
+        0.0,
+        1.15,
+        "Held-Karp动态规划中间迭代状态数",
+        transform=ax.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=15,
+        weight="bold",
+        color=PALETTE["text"],
+    )
+    ax.text(
+        0.0,
+        1.085,
+        f"{task_count}个任务点；第k层状态数 = C({task_count}, k) x k",
+        transform=ax.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=9.5,
+        color=PALETTE["muted"],
+    )
+
+    max_row = iteration_df.loc[iteration_df["state_count"].idxmax()]
+    ax.text(
+        int(max_row["k"]),
+        int(max_row["state_count"]) + int(iteration_df["state_count"].max() * 0.035),
+        f"峰值 {int(max_row['state_count'])}",
+        ha="center",
+        va="bottom",
+        fontsize=8,
+        color=PALETTE["text"],
+    )
+
+    ax.yaxis.grid(True, color=PALETTE["grid"], linewidth=0.8, alpha=0.8)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax_cumulative.spines["top"].set_visible(False)
+    ax.spines["left"].set_color(PALETTE["text"])
+    ax.spines["bottom"].set_color(PALETTE["text"])
+    ax_cumulative.spines["right"].set_color(PALETTE["text"])
+    ax.tick_params(axis="both", colors=PALETTE["text"])
+    ax_cumulative.tick_params(axis="y", colors=PALETTE["text"])
+
+    handles = [bars, ax_cumulative.lines[0]]
+    labels = [f"第k层状态数 C({task_count},k) x k", "累计状态数"]
+    ax.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.0, 1.02), frameon=False, fontsize=8.5)
+
+    outputs = []
+    for suffix, kwargs in [(".png", {"dpi": 600}), (".svg", {})]:
+        path = output_dir / f"{DP_ITERATION_BASE}{suffix}"
+        fig.savefig(path, bbox_inches="tight", **kwargs)
+        outputs.append(str(path))
+    plt.close(fig)
+    return outputs
+
+
 def generate_figures(route_path=ROUTE_PATH, output_dir=FIG_DIR):
     route_df, route_nodes = load_route_data(route_path)
     network_outputs = draw_route_network(route_df, route_nodes, output_dir=output_dir)
     bar_outputs = draw_transfer_time_bar(route_df, output_dir=output_dir)
+    dp_iteration_df = build_held_karp_iteration_data(15)
+    dp_iteration_outputs = draw_held_karp_iteration_chart(task_count=15, output_dir=output_dir)
     return {
         "route": " -> ".join(str(node) for node in route_nodes),
         "route_node_count": len(route_nodes),
         "network_node_count": len(set(route_nodes)),
         "segment_count": len(route_df),
         "total_transfer_time": int(route_df["累计飞行转场时间"].iloc[-1]),
-        "outputs": network_outputs + bar_outputs,
+        "dp_iteration_layer_count": len(dp_iteration_df),
+        "dp_iteration_total_states": int(dp_iteration_df["cumulative_state_count"].iloc[-1]),
+        "outputs": network_outputs + bar_outputs + dp_iteration_outputs,
     }
 
 

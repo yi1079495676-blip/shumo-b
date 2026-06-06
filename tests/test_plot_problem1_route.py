@@ -33,6 +33,18 @@ class PlotProblem1RouteTest(unittest.TestCase):
         self.assertEqual(longest["segment"], "14→6")
         self.assertEqual(int(longest["本段飞行转场时间"]), 3)
 
+    def test_build_held_karp_iteration_data_counts_layer_states(self):
+        iteration_df = plot_problem1_route.build_held_karp_iteration_data(15)
+
+        self.assertEqual(len(iteration_df), 15)
+        self.assertEqual(int(iteration_df.loc[iteration_df["k"] == 1, "state_count"].iloc[0]), 15)
+        self.assertEqual(int(iteration_df.loc[iteration_df["k"] == 15, "state_count"].iloc[0]), 15)
+        self.assertEqual(int(iteration_df.loc[iteration_df["k"] == 8, "state_count"].iloc[0]), 51480)
+        self.assertEqual(
+            int(iteration_df["cumulative_state_count"].iloc[-1]),
+            int(iteration_df["state_count"].sum()),
+        )
+
     def test_network_layout_uses_one_position_for_depot(self):
         _, route_nodes = plot_problem1_route.load_route_data()
         positions = plot_problem1_route.build_node_positions(route_nodes)
@@ -66,12 +78,16 @@ class PlotProblem1RouteTest(unittest.TestCase):
                 "problem1_tsp_route_network.svg",
                 "problem1_transfer_time_bar.png",
                 "problem1_transfer_time_bar.svg",
+                "problem1_held_karp_iteration_states.png",
+                "problem1_held_karp_iteration_states.svg",
             }
             self.assertEqual({Path(path).name for path in outputs["outputs"]}, expected_names)
             self.assertEqual(outputs["route_node_count"], 17)
             self.assertEqual(outputs["network_node_count"], 16)
             self.assertEqual(outputs["segment_count"], 16)
             self.assertEqual(outputs["total_transfer_time"], 29)
+            self.assertEqual(outputs["dp_iteration_layer_count"], 15)
+            self.assertEqual(outputs["dp_iteration_total_states"], 245760)
             for output_path in outputs["outputs"]:
                 self.assertTrue(Path(output_path).is_file())
                 self.assertGreater(Path(output_path).stat().st_size, 0)

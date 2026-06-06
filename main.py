@@ -2,12 +2,14 @@
 import sys
 
 from src.problem1.solve import main as run_problem1_main
+from src.problem2.solve import main as run_problem2_main
 
 
 DEFAULT_TARGET = "problem1"
 
 RUNNERS = {
     "problem1": run_problem1_main,
+    "problem2": run_problem2_main,
 }
 
 
