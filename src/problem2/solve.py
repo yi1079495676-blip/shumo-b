@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from html import escape
 from pathlib import Path
+import math
 import random
 import sys
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -26,6 +27,8 @@ EARLY_PENALTY_WEIGHT = 10
 LATE_PENALTY_WEIGHT = 20
 RANDOM_STARTS = 500
 RANDOM_SEED = 20260606
+PROBLEM2_ROUTE_NETWORK_BASE = "problem2_route_network"
+PROBLEM2_TRANSFER_TIME_BAR_BASE = "problem2_transfer_time_bar"
 
 NATURE_COLORS = ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"]
 PALETTE = {
@@ -319,6 +322,210 @@ def build_problem2_topology_positions(graph):
     weights = {(u, v): 1.0 / max(data["travel_time"], 0.1) for u, v, data in graph.edges(data=True)}
     nx.set_edge_attributes(graph, weights, "layout_weight")
     return nx.spring_layout(graph, weight="layout_weight", seed=42, k=0.42, iterations=1200)
+
+
+def _route_time_columns(route_df):
+    segment_time_column = "飞行转场时间" if "飞行转场时间" in route_df.columns else "本段飞行转场时间"
+    cumulative_time_column = "累计飞行转场时间"
+    missing_columns = [
+        column
+        for column in ["序号", "起点", "终点", segment_time_column, cumulative_time_column]
+        if column not in route_df.columns
+    ]
+    if missing_columns:
+        raise ValueError(f"路线表缺少必要字段: {', '.join(missing_columns)}")
+    return segment_time_column, cumulative_time_column
+
+
+def build_problem2_node_positions(route_nodes):
+    ordered_unique_nodes = list(dict.fromkeys(route_nodes))
+    count = len(ordered_unique_nodes)
+    radius = 1.0
+    positions = {}
+    for index, node in enumerate(ordered_unique_nodes):
+        angle = math.pi / 2 - 2 * math.pi * index / count
+        positions[node] = (radius * math.cos(angle), radius * math.sin(angle))
+    return positions
+
+
+def build_problem2_bar_data(route_df):
+    segment_time_column, _ = _route_time_columns(route_df)
+    bar_df = route_df.copy()
+    bar_df["segment"] = bar_df["起点"].astype(str) + "→" + bar_df["终点"].astype(str)
+    max_time = bar_df[segment_time_column].max()
+    bar_df["is_longest"] = bar_df[segment_time_column] == max_time
+    return bar_df
+
+
+def draw_problem2_route_network(route_df, route_nodes, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    segment_time_column, cumulative_time_column = _route_time_columns(route_df)
+    total_time = int(route_df[cumulative_time_column].iloc[-1])
+    positions = build_problem2_node_positions(route_nodes)
+
+    fig, ax = plt.subplots(figsize=(8.2, 7.0), constrained_layout=True)
+    ax.set_aspect("equal")
+
+    for _, row in route_df.iterrows():
+        start_node = int(row["起点"])
+        end_node = int(row["终点"])
+        start = positions[start_node]
+        end = positions[end_node]
+        arrow = FancyArrowPatch(
+            start,
+            end,
+            arrowstyle="-|>",
+            mutation_scale=12,
+            linewidth=1.8,
+            color=PALETTE["problem2"],
+            alpha=1.0,
+            shrinkA=15,
+            shrinkB=15,
+            connectionstyle="arc3,rad=0.0",
+            zorder=4,
+        )
+        ax.add_patch(arrow)
+
+        mid_x = (start[0] + end[0]) / 2
+        mid_y = (start[1] + end[1]) / 2
+        ax.text(
+            mid_x,
+            mid_y,
+            str(int(row[segment_time_column])),
+            ha="center",
+            va="center",
+            fontsize=8,
+            color=PALETTE["text"],
+            bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "none", "alpha": 0.92},
+            zorder=8,
+        )
+
+    for node in dict.fromkeys(route_nodes):
+        x, y = positions[node]
+        is_depot = node == DEPOT_ID
+        ax.scatter(
+            [x],
+            [y],
+            s=520 if is_depot else 360,
+            color=PALETTE["problem2"] if is_depot else PALETTE["task"],
+            edgecolors=PALETTE["neutral"],
+            linewidths=1.0,
+            zorder=7,
+        )
+        ax.text(
+            x,
+            y,
+            "0\n基站" if is_depot else str(node),
+            ha="center",
+            va="center",
+            fontsize=8,
+            color=PALETTE["text"],
+            weight="bold",
+            zorder=9,
+        )
+
+    ax.set_title("第二问时间窗惩罚路径巡检环形图", loc="left", fontsize=15, weight="bold", color=PALETTE["text"])
+    ax.text(
+        0.0,
+        0.965,
+        f"固定任务点1~15；{len(route_df)}个转场段；总飞行转场时间 = {total_time}",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=10,
+        color=PALETTE["muted"],
+    )
+    ax.text(
+        1.0,
+        0.02,
+        "节点内为巡检点编号；边上数字为本段飞行转场时间。",
+        transform=ax.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=8.5,
+        color=PALETTE["muted"],
+    )
+
+    ax.set_xlim(-1.35, 1.35)
+    ax.set_ylim(-1.25, 1.25)
+    ax.axis("off")
+    return _save_figure(fig, output_dir / PROBLEM2_ROUTE_NETWORK_BASE, formats=(".png", ".svg"))
+
+
+def draw_problem2_transfer_time_bar(route_df, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    segment_time_column, cumulative_time_column = _route_time_columns(route_df)
+    bar_df = build_problem2_bar_data(route_df)
+    total_time = int(bar_df[segment_time_column].sum())
+    colors = [PALETTE["problem2"] if is_longest else PALETTE["problem1"] for is_longest in bar_df["is_longest"]]
+
+    fig_height = max(5.4, 0.34 * len(bar_df) + 1.8)
+    fig, ax = plt.subplots(figsize=(8.4, fig_height))
+    fig.subplots_adjust(left=0.14, right=0.97, top=0.86, bottom=0.08)
+
+    y_positions = list(range(len(bar_df)))
+    bars = ax.barh(
+        y_positions,
+        bar_df[segment_time_column],
+        color=colors,
+        edgecolor="#7F9FC8",
+        linewidth=0.6,
+        height=0.62,
+    )
+
+    ax.set_yticks(y_positions)
+    ax.set_yticklabels(bar_df["segment"], fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlabel("本段飞行转场时间", fontsize=10)
+    ax.set_ylabel("转场段", fontsize=10)
+    ax.text(
+        0.0,
+        1.105,
+        "第二问各转场段消耗时间柱状图",
+        transform=ax.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=15,
+        weight="bold",
+        color=PALETTE["text"],
+    )
+    ax.text(
+        0.0,
+        1.055,
+        f"共{len(bar_df)}段；总飞行转场时间 = {total_time}；浅橙色表示最长转场段",
+        transform=ax.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=9.5,
+        color=PALETTE["muted"],
+    )
+
+    max_time = int(bar_df[segment_time_column].max())
+    ax.set_xlim(0, max_time + 1.6)
+    ax.xaxis.grid(True, color=PALETTE["grid"], linewidth=0.8, alpha=0.8)
+    ax.set_axisbelow(True)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(PALETTE["text"])
+    ax.spines["bottom"].set_color(PALETTE["text"])
+    ax.tick_params(axis="both", colors=PALETTE["text"])
+
+    for bar, (_, row) in zip(bars, bar_df.iterrows()):
+        value = int(row[segment_time_column])
+        cumulative = int(row[cumulative_time_column])
+        ax.text(
+            value + 0.08,
+            bar.get_y() + bar.get_height() / 2,
+            f"{value}  累计{cumulative}",
+            ha="left",
+            va="center",
+            fontsize=8,
+            color=PALETTE["text"],
+        )
+
+    return _save_figure(fig, output_dir / PROBLEM2_TRANSFER_TIME_BAR_BASE, formats=(".png", ".svg"))
 
 
 def _draw_route_arrows(ax, route, positions, color, rad, label):
@@ -643,6 +850,8 @@ def run_problem2(excel_path=EXCEL_PATH, output_root=OUTPUT_ROOT, random_starts=R
 
     figure_outputs = []
     figure_outputs.extend(draw_route_comparison(problem1_route, problem2_route, problem1_eval, problem2_eval, dirs["figures"]))
+    figure_outputs.extend(draw_problem2_route_network(problem2_eval["route_detail"], problem2_route, dirs["figures"]))
+    figure_outputs.extend(draw_problem2_transfer_time_bar(problem2_eval["route_detail"], dirs["figures"]))
     figure_outputs.extend(
         draw_route_comparison(
             problem1_route,

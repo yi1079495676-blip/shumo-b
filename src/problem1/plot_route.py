@@ -23,6 +23,15 @@ ROUTE_PATH = TABLE_DIR / "route.csv"
 NETWORK_BASE = "problem1_tsp_route_network"
 BAR_BASE = "problem1_transfer_time_bar"
 DP_ITERATION_BASE = "problem1_held_karp_iteration_states"
+BAR_FONT_SIZE = 15
+NETWORK_LAYOUT_RADIUS = 0.86
+NETWORK_FIG_SIZE = (6.8, 5.8)
+NETWORK_AXIS_LIMIT = 1.08
+NETWORK_TEXT_FONT_SIZE = 15
+NETWORK_RING_FONT_SIZE = 9.5
+NETWORK_DEPOT_NODE_BASE_SIZE = 520
+NETWORK_TASK_NODE_BASE_SIZE = 360
+NETWORK_NODE_SIZE_SCALE = 1.15
 
 NATURE_COLORS = ["#92B1D9", "#C1D8E9", "#DBDDEF", "#F6C8B6", "#D4D4D4"]
 ARROW_CONNECTION_STYLE = "arc3,rad=0.0"
@@ -102,7 +111,7 @@ def build_bar_data(route_df):
 def build_node_positions(route_nodes):
     ordered_unique_nodes = list(dict.fromkeys(route_nodes))
     count = len(ordered_unique_nodes)
-    radius = 1.0
+    radius = NETWORK_LAYOUT_RADIUS
     positions = {}
     for index, node in enumerate(ordered_unique_nodes):
         angle = math.pi / 2 - 2 * math.pi * index / count
@@ -154,7 +163,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
     total_time = int(route_df["累计飞行转场时间"].iloc[-1])
     positions = build_node_positions(route_nodes)
 
-    fig, ax = plt.subplots(figsize=(8.2, 7.0), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=NETWORK_FIG_SIZE, constrained_layout=True)
     ax.set_aspect("equal")
 
     for _, row in route_df.iterrows():
@@ -172,7 +181,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
             str(int(row["本段飞行转场时间"])),
             ha="center",
             va="center",
-            fontsize=8,
+            fontsize=NETWORK_RING_FONT_SIZE,
             color=PALETTE["text"],
             bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "none", "alpha": 0.92},
             zorder=8,
@@ -190,7 +199,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
         ax.scatter(
             [x],
             [y],
-            s=520 if is_depot_visit else 360,
+            s=round((NETWORK_DEPOT_NODE_BASE_SIZE if is_depot_visit else NETWORK_TASK_NODE_BASE_SIZE) * NETWORK_NODE_SIZE_SCALE),
             color=facecolor,
             edgecolors=PALETTE["task_edge"],
             linewidths=1.0,
@@ -202,7 +211,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
             label,
             ha="center",
             va="center",
-            fontsize=8,
+            fontsize=NETWORK_RING_FONT_SIZE,
             color=PALETTE["text"],
             weight="bold",
             zorder=9,
@@ -220,7 +229,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
                 zorder=9,
             )
 
-    ax.set_title(NETWORK_TITLE, loc="left", fontsize=15, weight="bold", color=PALETTE["text"])
+    ax.set_title(NETWORK_TITLE, loc="left", fontsize=NETWORK_TEXT_FONT_SIZE, weight="bold", color=PALETTE["text"])
     ax.text(
         0.0,
         0.965,
@@ -228,7 +237,7 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
         transform=ax.transAxes,
         ha="left",
         va="top",
-        fontsize=10,
+        fontsize=NETWORK_TEXT_FONT_SIZE,
         color=PALETTE["muted"],
     )
     ax.text(
@@ -238,12 +247,12 @@ def draw_route_network(route_df, route_nodes, output_dir=FIG_DIR):
         transform=ax.transAxes,
         ha="right",
         va="bottom",
-        fontsize=8.5,
+        fontsize=NETWORK_TEXT_FONT_SIZE,
         color=PALETTE["muted"],
     )
 
-    ax.set_xlim(-1.35, 1.35)
-    ax.set_ylim(-1.25, 1.25)
+    ax.set_xlim(-NETWORK_AXIS_LIMIT, NETWORK_AXIS_LIMIT)
+    ax.set_ylim(-NETWORK_AXIS_LIMIT, NETWORK_AXIS_LIMIT)
     ax.axis("off")
 
     outputs = []
@@ -278,10 +287,10 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
     )
 
     ax.set_yticks(y_positions)
-    ax.set_yticklabels(bar_df["segment"], fontsize=8)
+    ax.set_yticklabels(bar_df["segment"], fontsize=BAR_FONT_SIZE)
     ax.invert_yaxis()
-    ax.set_xlabel("本段飞行转场时间", fontsize=10)
-    ax.set_ylabel("转场段", fontsize=10)
+    ax.set_xlabel("本段飞行转场时间", fontsize=BAR_FONT_SIZE)
+    ax.set_ylabel("转场段", fontsize=BAR_FONT_SIZE)
     ax.text(
         0.0,
         1.105,
@@ -289,7 +298,7 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
         transform=ax.transAxes,
         ha="left",
         va="bottom",
-        fontsize=15,
+        fontsize=BAR_FONT_SIZE,
         weight="bold",
         color=PALETTE["text"],
     )
@@ -300,7 +309,7 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
         transform=ax.transAxes,
         ha="left",
         va="bottom",
-        fontsize=9.5,
+        fontsize=BAR_FONT_SIZE,
         color=PALETTE["muted"],
     )
 
@@ -312,7 +321,7 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(PALETTE["text"])
     ax.spines["bottom"].set_color(PALETTE["text"])
-    ax.tick_params(axis="both", colors=PALETTE["text"])
+    ax.tick_params(axis="both", colors=PALETTE["text"], labelsize=BAR_FONT_SIZE)
 
     for bar, (_, row) in zip(bars, bar_df.iterrows()):
         value = int(row["本段飞行转场时间"])
@@ -323,7 +332,7 @@ def draw_transfer_time_bar(route_df, output_dir=FIG_DIR):
             f"{value}  累计{cumulative}",
             ha="left",
             va="center",
-            fontsize=8,
+            fontsize=BAR_FONT_SIZE,
             color=PALETTE["text"],
         )
 
